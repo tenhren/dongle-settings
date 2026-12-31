@@ -5,53 +5,346 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ドングル設定（Web Bluetooth）v0.7.0-webbt</title>
 <style>
-  body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; line-height: 1.7; }
-  button { font-size: 1rem; padding: .5em 1.2em; margin: .3em .2em; }
-  button:disabled { opacity: .45; }
-  input[type=range] { width: 100%; }
-  .card { border: 1px solid #999; border-radius: 8px; padding: 1em; margin: 1em 0; }
-  #error { color: #b00020; white-space: pre-wrap; }
-  #status { font-weight: bold; }
-  table { border-collapse: collapse; }
-  td { padding: .15em 1em .15em 0; }
+  :root {
+    --bg: #171a1e;
+    --card: #23272e;
+    --card-2: #2b3038;
+    --border: #363d47;
+    --text: #e9edf1;
+    --muted: #9aa5b1;
+    --accent: #4fc3f7;
+    --accent-dark: #0d2b3a;
+    --amber: #f6a821;
+    --amber-bg: rgba(246, 168, 33, .16);
+    --error: #ff8a80;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
+      "Noto Sans JP", "Yu Gothic UI", sans-serif;
+    background: radial-gradient(120% 60% at 50% 0%, #20262e 0%, var(--bg) 60%);
+    color: var(--text);
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 20px 14px 28px;
+    line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    margin: 4px 2px 2px;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: .82rem;
+    margin: 0 2px 16px;
+  }
+  .subtitle .ver { color: var(--accent); font-weight: 600; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin: 0 0 14px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+  }
+  .card h2 {
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: .14em;
+    margin: 0 0 12px;
+  }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: .6em 1em;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, opacity .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:focus-visible, input[type=range]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button:disabled { opacity: .38; cursor: default; }
+
+  /* 未対応ブラウザ警告 */
+  #bt-warning {
+    display: none;
+    background: var(--amber-bg);
+    border: 1px solid rgba(246, 168, 33, .55);
+    color: #ffd9a0;
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin: 0 0 14px;
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+
+  /* 接続カード */
+  .connect-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #status {
+    font-weight: 700;
+    font-size: .95rem;
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 8em;
+  }
+  #connect {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    font-weight: 700;
+    padding: .65em 1.3em;
+  }
+  #connect:disabled { background: var(--card-2); border-color: var(--border); color: var(--muted); }
+  #disconnect {
+    background: transparent;
+    border-color: transparent;
+    color: var(--muted);
+    font-size: .85rem;
+    padding: .5em .6em;
+  }
+  #error {
+    color: var(--error);
+    white-space: pre-wrap;
+    font-size: .88rem;
+    margin: 10px 0 0;
+  }
+  #error:empty { display: none; }
+
+  /* 操作カード：2列×2行 */
+  .ops {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .ops-left {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 12px;
+  }
+  .ops-right {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 12px;
+    align-content: start;
+  }
+  #mute {
+    font-size: 1.05rem;
+    font-weight: 700;
+    min-height: 64px;
+  }
+  #mute.muted-active {
+    background: var(--amber-bg);
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+  #reset {
+    background: transparent;
+    color: var(--muted);
+    font-size: .85rem;
+    padding: .5em .8em;
+  }
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .vol-row button {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+    font-size: 1.25rem;
+    line-height: 1;
+    padding: 0;
+  }
+  #vol-label {
+    flex: 1 1 auto;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .slider-wrap { padding: 6px 2px 0; }
+  input[type=range] {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--accent);
+    height: 32px;
+    cursor: pointer;
+  }
+  input[type=range]:disabled { opacity: .38; cursor: default; }
+  .scale {
+    position: relative;
+    height: 1.5em;
+    color: var(--muted);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .scale span { position: absolute; top: .55em; transform: translateX(-50%); }
+  .scale .scale-min { left: 0; transform: none; }
+  .scale .scale-max { right: 0; left: auto; transform: none; }
+  /* 0 の位置：範囲 −12〜+9 のうち 12/21 ≒ 57.14% */
+  .scale .scale-zero { left: 57.14%; color: var(--accent); font-weight: 700; }
+  .scale .scale-zero::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -.55em;
+    width: 2px;
+    height: .45em;
+    background: var(--accent);
+    border-radius: 1px;
+    transform: translateX(-50%);
+  }
+  /* リセット確認（ページ内） */
+  #reset-confirm {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: .9rem;
+  }
+  #reset-confirm p { margin: 0 0 10px; }
+  #reset-confirm .confirm-row { display: flex; gap: 10px; }
+  #reset-yes {
+    background: var(--amber-bg);
+    border-color: var(--amber);
+    color: var(--amber);
+    font-weight: 700;
+    flex: 1;
+  }
+  #reset-no { flex: 1; color: var(--muted); }
+
+  /* 状態カード：3列×2行 */
+  .states {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .state-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    height: 44px;
+    padding: 0 10px;
+    background: var(--card-2);
+    border: 1px solid rgba(255, 255, 255, .04);
+    border-radius: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .state-cell .label {
+    color: var(--muted);
+    font-size: .78rem;
+    flex: 0 0 auto;
+  }
+  .state-cell .value {
+    font-weight: 600;
+    font-size: clamp(.72rem, 3.4vw, .92rem);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* 説明（最下部） */
+  .notes {
+    color: var(--muted);
+    font-size: .78rem;
+    line-height: 1.7;
+    margin: 2px 4px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .notes li { margin: 0 0 4px; }
+  .notes strong { color: #c6ced8; font-weight: 600; }
 </style>
 </head>
 <body>
-<h1>ドングル設定（Web Bluetooth）</h1>
-<p>実験版ファームウェア <strong>v0.7.0-webbt</strong> 用の設定ページです。</p>
-<ul>
-  <li>対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>、iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください。</li>
-  <li><strong>iPhone / iPad の標準ブラウザ（Safari等）では使えません</strong>（Web Bluetooth未対応）。</li>
-  <li>HTTPSで開くか、PCのlocalhostで開いてください。</li>
-  <li>ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください。</li>
-</ul>
+<h1>ドングル設定</h1>
+<p class="subtitle">Web Bluetooth ・ 実験版ファームウェア <span class="ver">v0.7.0-webbt</span> 用</p>
+
+<div id="bt-warning" role="alert">
+  このブラウザはWeb Bluetoothに対応していません。<br>
+  Android Chrome / PC Chrome・Edge、iPhone・iPadはBluefyで開いてください。
+</div>
+
 <div class="card">
-  <p id="status">未接続</p>
-  <button id="connect">ドングルに接続</button>
-  <button id="disconnect" disabled>切断</button>
+  <div class="connect-row">
+    <p id="status">未接続</p>
+    <button id="connect">ドングルに接続</button>
+    <button id="disconnect" disabled>切断</button>
+  </div>
   <p id="error" role="alert"></p>
 </div>
-<div class="card">
-  <h2>状態</h2>
-  <table>
-    <tr><td>イヤホン再生</td><td id="st-streaming">−</td></tr>
-    <tr><td>ミュート</td><td id="st-muted">−</td></tr>
-    <tr><td>音量オフセット</td><td id="st-volume">−</td></tr>
-    <tr><td>AGCゲイン</td><td id="st-agc">−</td></tr>
-    <tr><td>リミッター低減</td><td id="st-gr">−</td></tr>
-    <tr><td>受付残り時間</td><td id="st-window">−</td></tr>
-  </table>
-</div>
+
 <div class="card">
   <h2>操作</h2>
-  <button id="mute" disabled>ミュート切替</button>
-  <p>音量オフセット：<strong id="vol-label">0 dB</strong>（−12〜+9 dB）<br>
-    <button id="vol-down" disabled>−1 dB</button>
-    <button id="vol-up" disabled>+1 dB</button>
-  </p>
-  <input type="range" id="vol-slider" min="-12" max="9" step="1" value="0" disabled>
-  <p><button id="reset" disabled>設定リセット（音量0dB・ミュート解除・AGC初期値）</button></p>
+  <div class="ops">
+    <div class="ops-left">
+      <button id="mute" disabled>ミュート</button>
+      <button id="reset" disabled>設定リセット</button>
+    </div>
+    <div class="ops-right">
+      <div class="vol-row">
+        <button id="vol-down" disabled aria-label="音量を1dB下げる">−</button>
+        <span id="vol-label">0 dB</span>
+        <button id="vol-up" disabled aria-label="音量を1dB上げる">＋</button>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="vol-slider" min="-12" max="9" step="1" value="0" disabled aria-label="音量オフセット（−12〜+9 dB）">
+        <div class="scale" aria-hidden="true">
+          <span class="scale-min">−12</span>
+          <span class="scale-zero">0</span>
+          <span class="scale-max">+9</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="reset-confirm">
+    <p>音量0dB・ミュート解除・AGC初期値に戻しますか？</p>
+    <div class="confirm-row">
+      <button id="reset-yes">戻す</button>
+      <button id="reset-no">やめる</button>
+    </div>
+  </div>
 </div>
+
+<div class="card">
+  <h2>状態</h2>
+  <div class="states">
+    <div class="state-cell"><span class="label">再生</span><span class="value" id="st-streaming">−</span></div>
+    <div class="state-cell"><span class="label">消音</span><span class="value" id="st-muted">−</span></div>
+    <div class="state-cell"><span class="label">音量</span><span class="value" id="st-volume">−</span></div>
+    <div class="state-cell"><span class="label">AGC</span><span class="value" id="st-agc">−</span></div>
+    <div class="state-cell"><span class="label">リミッタ</span><span class="value" id="st-gr">−</span></div>
+    <div class="state-cell"><span class="label">残り時間</span><span class="value" id="st-window">−</span></div>
+  </div>
+</div>
+
+<ul class="notes">
+  <li>対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>。iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください（標準ブラウザのSafari等ではWeb Bluetooth未対応のため使えません）。HTTPSで開くか、PCのlocalhostで開いてください。</li>
+  <li>ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください（受付が切れると自動で切断されます）。</li>
+  <li>実験版ファームウェア <strong>v0.7.0-webbt</strong> 用の設定ページです。</li>
+</ul>
+
 <script>
 "use strict";
 // UUIDs must match firmware ble_protocol.h exactly.
@@ -65,10 +358,11 @@ let device = null, stateChar = null, controlChar = null;
 function setError(msg) { $("error").textContent = msg || ""; }
 function setConnected(on) {
   $("status").textContent = on ? "接続中" : "未接続";
-  $("connect").disabled = on;
+  $("connect").disabled = on || !navigator.bluetooth;
   $("disconnect").disabled = !on;
   for (const id of ["mute","vol-down","vol-up","vol-slider","reset"])
     $(id).disabled = !on;
+  if (!on) $("reset-confirm").style.display = "none";
 }
 function fmtDb(v) { return (v > 0 ? "+" : "") + v + " dB"; }
 function applyState(view) {
@@ -77,12 +371,14 @@ function applyState(view) {
   const volume = view.getInt8(2);
   $("st-streaming").textContent = (flags & 0x01) ? "再生中" : "未接続／停止";
   $("st-muted").textContent = (flags & 0x02) ? "ミュート中" : "解除";
+  $("mute").classList.toggle("muted-active", !!(flags & 0x02));
   $("st-volume").textContent = fmtDb(volume);
   $("st-agc").textContent = fmtDb(view.getInt8(3));
   $("st-gr").textContent = fmtDb(view.getInt8(4));
   const remain = view.getUint16(5, true);
   $("st-window").textContent = (flags & 0x04)
-    ? "約 " + remain + " 秒（切れると自動切断）" : "終了";
+    ? Math.floor(remain / 60) + ":" + String(remain % 60).padStart(2, "0")
+    : "終了";
   $("vol-slider").value = volume;
   $("vol-label").textContent = fmtDb(volume);
 }
@@ -183,9 +479,18 @@ $("vol-slider").addEventListener("change", (ev) => {
   send([CMD.VOLUME_SET, Number(ev.target.value) & 0xff]);
 });
 $("reset").addEventListener("click", () => {
-  if (confirm("音量0dB・ミュート解除・AGC初期値に戻しますか？"))
-    send([CMD.RESET]);
+  $("reset-confirm").style.display = "block";
 });
+$("reset-yes").addEventListener("click", () => {
+  $("reset-confirm").style.display = "none";
+  send([CMD.RESET]);
+});
+$("reset-no").addEventListener("click", () => {
+  $("reset-confirm").style.display = "none";
+});
+if (!navigator.bluetooth) {
+  $("bt-warning").style.display = "block";
+}
 setConnected(false);
 </script>
 </body>
