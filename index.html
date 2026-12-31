@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドングル設定（Web Bluetooth）v0.7.0-webbt</title>
+<style>
+  body { font-family: sans-serif; max-width: 640px; margin: 2em auto; padding: 0 1em; line-height: 1.7; }
+  button { font-size: 1rem; padding: .5em 1.2em; margin: .3em .2em; }
+  button:disabled { opacity: .45; }
+  input[type=range] { width: 100%; }
+  .card { border: 1px solid #999; border-radius: 8px; padding: 1em; margin: 1em 0; }
+  #error { color: #b00020; white-space: pre-wrap; }
+  #status { font-weight: bold; }
+  table { border-collapse: collapse; }
+  td { padding: .15em 1em .15em 0; }
+</style>
+</head>
+<body>
+<h1>ドングル設定（Web Bluetooth）</h1>
+<p>実験版ファームウェア <strong>v0.7.0-webbt</strong> 用の設定ページです。</p>
+<ul>
+  <li>対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>、iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください。</li>
+  <li><strong>iPhone / iPad の標準ブラウザ（Safari等）では使えません</strong>（Web Bluetooth未対応）。</li>
+  <li>HTTPSで開くか、PCのlocalhostで開いてください。</li>
+  <li>ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください。</li>
+</ul>
+<div class="card">
+  <p id="status">未接続</p>
+  <button id="connect">ドングルに接続</button>
+  <button id="disconnect" disabled>切断</button>
+  <p id="error" role="alert"></p>
+</div>
+<div class="card">
+  <h2>状態</h2>
+  <table>
+    <tr><td>イヤホン再生</td><td id="st-streaming">−</td></tr>
+    <tr><td>ミュート</td><td id="st-muted">−</td></tr>
+    <tr><td>音量オフセット</td><td id="st-volume">−</td></tr>
+    <tr><td>AGCゲイン</td><td id="st-agc">−</td></tr>
+    <tr><td>リミッター低減</td><td id="st-gr">−</td></tr>
+    <tr><td>受付残り時間</td><td id="st-window">−</td></tr>
+  </table>
+</div>
+<div class="card">
+  <h2>操作</h2>
+  <button id="mute" disabled>ミュート切替</button>
+  <p>音量オフセット：<strong id="vol-label">0 dB</strong>（−12〜+9 dB）<br>
+    <button id="vol-down" disabled>−1 dB</button>
+    <button id="vol-up" disabled>+1 dB</button>
+  </p>
+  <input type="range" id="vol-slider" min="-12" max="9" step="1" value="0" disabled>
+  <p><button id="reset" disabled>設定リセット（音量0dB・ミュート解除・AGC初期値）</button></p>
+</div>
+<script>
+"use strict";
+// UUIDs must match firmware ble_protocol.h exactly.
+const SERVICE_UUID = "e7a10001-4b6d-4c2a-9f3e-1d5b8a7c6000";
+const STATE_UUID   = "e7a10002-4b6d-4c2a-9f3e-1d5b8a7c6000";
+const CONTROL_UUID = "e7a10003-4b6d-4c2a-9f3e-1d5b8a7c6000";
+const CMD = { MUTE_TOGGLE: 0x01, MUTE_SET: 0x02, VOLUME_SET: 0x03,
+              VOLUME_STEP: 0x04, RESET: 0x05 };
+const $ = (id) => document.getElementById(id);
+let device = null, stateChar = null, controlChar = null;
+function setError(msg) { $("error").textContent = msg || ""; }
+function setConnected(on) {
+  $("status").textContent = on ? "接続中" : "未接続";
+  $("connect").disabled = on;
+  $("disconnect").disabled = !on;
+  for (const id of ["mute","vol-down","vol-up","vol-slider","reset"])
+    $(id).disabled = !on;
+}
+function fmtDb(v) { return (v > 0 ? "+" : "") + v + " dB"; }
+function applyState(view) {
+  if (view.byteLength < 8) { setError("状態データが短すぎます"); return; }
+  const flags = view.getUint8(1);
+  const volume = view.getInt8(2);
+  $("st-streaming").textContent = (flags & 0x01) ? "再生中" : "未接続／停止";
+  $("st-muted").textContent = (flags & 0x02) ? "ミュート中" : "解除";
+  $("st-volume").textContent = fmtDb(volume);
+  $("st-agc").textContent = fmtDb(view.getInt8(3));
+  $("st-gr").textContent = fmtDb(view.getInt8(4));
+  const remain = view.getUint16(5, true);
+  $("st-window").textContent = (flags & 0x04)
+    ? "約 " + remain + " 秒（切れると自動切断）" : "終了";
+  $("vol-slider").value = volume;
+  $("vol-label").textContent = fmtDb(volume);
+}
+let pollTimer = null;
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+async function send(bytes) {
+  if (!controlChar) return;
+  try {
+    const data = new Uint8Array(bytes);
+    if (controlChar.writeValueWithResponse) {
+      await controlChar.writeValueWithResponse(data);
+    } else {
+      await controlChar.writeValue(data);
+    }
+    setError("");
+  } catch (e) {
+    setError("送信に失敗しました：" + (e.name ? e.name + ": " : "") + e.message +
+      "\n受付時間が切れていないか確認し、ANCボタン4回短押しで再開してください。");
+  }
+}
+$("connect").addEventListener("click", async () => {
+  setError("");
+  if (!navigator.bluetooth) {
+    setError("このブラウザはWeb Bluetoothに対応していません。" +
+      "Android Chrome / PC Chrome・Edgeで開いてください。" +
+      "iPhone/iPadの標準ブラウザでは使えません。");
+    return;
+  }
+  let stage = "デバイス選択";
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }],
+      // Bluefy等の実装では、フィルタに書いただけでは
+      // getPrimaryService が許可されない場合があるため明示する。
+      optionalServices: [SERVICE_UUID],
+    });
+    device.addEventListener("gattserverdisconnected", () => {
+      stopPolling();
+      setConnected(false);
+      $("status").textContent = "切断されました（受付時間切れの可能性）";
+      stateChar = controlChar = null;
+    });
+    stage = "GATT接続";
+    $("status").textContent = "接続中…（" + stage + "）";
+    let server;
+    try {
+      server = await device.gatt.connect();
+    } catch (e) {
+      // iOS系では初回接続が失敗することがあるため、1回だけ再試行する。
+      await new Promise((r) => setTimeout(r, 600));
+      server = await device.gatt.connect();
+    }
+    stage = "サービス取得";
+    $("status").textContent = "接続中…（" + stage + "）";
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    stage = "キャラクタリスティック取得";
+    stateChar = await service.getCharacteristic(STATE_UUID);
+    controlChar = await service.getCharacteristic(CONTROL_UUID);
+    stateChar.addEventListener("characteristicvaluechanged", (ev) => {
+      applyState(ev.target.value);
+    });
+    stage = "状態読み取り";
+    applyState(await stateChar.readValue());
+    try {
+      await stateChar.startNotifications();
+    } catch (e) {
+      // 通知が使えない実装では、定期読み取りで代用し接続は維持する。
+      stopPolling();
+      pollTimer = setInterval(async () => {
+        try { applyState(await stateChar.readValue()); }
+        catch (err) { stopPolling(); }
+      }, 1000);
+    }
+    setConnected(true);
+  } catch (e) {
+    stopPolling();
+    setConnected(false);
+    setError("接続できませんでした（" + stage + "）：" +
+      (e.name ? e.name + ": " : "") + e.message +
+      "\nドングルの電源投入直後か、ANCボタン4回短押し後の3分以内に試してください。" +
+      "\nPC等ほかの端末が接続中の場合は、先にそちらを切断してください。");
+  }
+});
+$("disconnect").addEventListener("click", () => {
+  stopPolling();
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  setConnected(false);
+});
+$("mute").addEventListener("click", () => send([CMD.MUTE_TOGGLE]));
+$("vol-up").addEventListener("click", () => send([CMD.VOLUME_STEP, 1]));
+$("vol-down").addEventListener("click", () => send([CMD.VOLUME_STEP, 0xff]));
+$("vol-slider").addEventListener("input", (ev) => {
+  $("vol-label").textContent = fmtDb(Number(ev.target.value));
+});
+$("vol-slider").addEventListener("change", (ev) => {
+  send([CMD.VOLUME_SET, Number(ev.target.value) & 0xff]);
+});
+$("reset").addEventListener("click", () => {
+  if (confirm("音量0dB・ミュート解除・AGC初期値に戻しますか？"))
+    send([CMD.RESET]);
+});
+setConnected(false);
+</script>
+</body>
+</html>
