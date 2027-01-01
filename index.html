@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>ドングル設定（Web Bluetooth）v0.7.0-webbt</title>
+<title>ドングル設定</title>
 <style>
   :root {
     --bg: #171a1e;
@@ -39,14 +39,8 @@
     font-size: 1.3rem;
     font-weight: 700;
     letter-spacing: .02em;
-    margin: 4px 2px 2px;
+    margin: 4px 2px 14px;
   }
-  .subtitle {
-    color: var(--muted);
-    font-size: .82rem;
-    margin: 0 2px 16px;
-  }
-  .subtitle .ver { color: var(--accent); font-weight: 600; }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -136,16 +130,10 @@
     grid-template-columns: 1fr 2fr;
     gap: 12px;
   }
-  .ops-left {
+  .ops-left, .ops-right {
     display: grid;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: 56px 56px;
     gap: 12px;
-  }
-  .ops-right {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 12px;
-    align-content: start;
   }
   #mute {
     font-size: 1.05rem;
@@ -158,7 +146,7 @@
     color: var(--amber);
   }
   #reset {
-    height: 44px;
+    height: 56px;
     background: transparent;
     color: var(--muted);
     font-size: .85rem;
@@ -167,9 +155,8 @@
   .vol-row {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: 10px;
-    padding: 0 5%;
   }
   .vol-row button {
     width: 52px;
@@ -180,7 +167,7 @@
     padding: 0;
   }
   #vol-label {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-width: 3.6em;
     text-align: center;
     font-size: 1.15rem;
@@ -188,12 +175,12 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .slider-wrap { padding: 6px 2px 0; }
+  .slider-wrap { height: 56px; padding: 1px 2px 0; display: flex; flex-direction: column; justify-content: center; }
   input[type=range] {
     width: 100%;
     margin: 0;
     accent-color: var(--accent);
-    height: 40px;
+    height: 36px;
     cursor: pointer;
   }
   input[type=range]:disabled { opacity: .38; cursor: default; }
@@ -287,7 +274,6 @@
 </head>
 <body>
 <h1>ドングル設定</h1>
-<p class="subtitle">Web Bluetooth ・ 実験版ファームウェア <span class="ver">v0.7.0-webbt</span> 用</p>
 
 <div id="bt-warning" role="alert">
   このブラウザはWeb Bluetoothに対応していません。<br>
@@ -350,7 +336,6 @@
 <ul class="notes">
   <li>対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>。iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください（標準ブラウザのSafari等ではWeb Bluetooth未対応のため使えません）。HTTPSで開くか、PCのlocalhostで開いてください。</li>
   <li>ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください（受付が切れると自動で切断されます）。</li>
-  <li>実験版ファームウェア <strong>v0.7.0-webbt</strong> 用の設定ページです。</li>
 </ul>
 
 <script>
