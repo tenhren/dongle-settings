@@ -41,6 +41,16 @@
     letter-spacing: .02em;
     margin: 4px 2px 14px;
   }
+
+  /* 言語切り替え（タイトル行の右端） */
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 2px 14px; }
+  .title-row h1 { margin: 0; }
+  #lang-toggle { flex: 0 0 auto; font-size: .8rem; padding: .45em .8em; border-radius: 999px; color: var(--muted); background: transparent; white-space: nowrap; }
+  #lang-toggle .lang-on { color: var(--accent); font-weight: 700; }
+  /* 英語はラベルが長いので状態セルを少し詰める */
+  html[lang="en"] .state-cell { padding: 0 4px; gap: 3px; }
+  html[lang="en"] .state-cell .label { font-size: .66rem; }
+  html[lang="en"] .state-cell .value { font-size: .70rem; }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
@@ -275,9 +285,12 @@
 </style>
 </head>
 <body>
-<h1>ドングル設定</h1>
+<div class="title-row">
+<h1 data-i18n="title">ドングル設定</h1>
+<button id="lang-toggle" type="button" aria-label="言語 / Language"><span data-lang-opt="ja">日本語</span> / <span data-lang-opt="en">English</span></button>
+</div>
 
-<div id="bt-warning" role="alert">
+<div id="bt-warning" role="alert" data-i18n-html="btWarning">
   このブラウザはWeb Bluetoothに対応していません。<br>
   Android Chrome / PC Chrome・Edge、iPhone・iPadはBluefyで開いてください。
 </div>
@@ -285,27 +298,27 @@
 <div class="card">
   <div class="connect-row">
     <p id="status">未接続</p>
-    <button id="connect">ドングルに接続</button>
-    <button id="disconnect" disabled>切断</button>
+    <button id="connect" data-i18n="connect">ドングルに接続</button>
+    <button id="disconnect" disabled data-i18n="disconnect">切断</button>
   </div>
   <p id="error" role="alert"></p>
 </div>
 
 <div class="card">
-  <h2>操作</h2>
+  <h2 data-i18n="controls">操作</h2>
   <div class="ops">
     <div class="ops-left">
-      <button id="mute" disabled>ミュート</button>
-      <button id="reset" disabled>設定リセット</button>
+      <button id="mute" disabled data-i18n="mute">ミュート</button>
+      <button id="reset" disabled data-i18n="reset">設定リセット</button>
     </div>
     <div class="ops-right">
       <div class="vol-row">
-        <button id="vol-down" disabled aria-label="音量を1dB下げる">−</button>
+        <button id="vol-down" disabled data-i18n-aria="volDown" aria-label="音量を1dB下げる">−</button>
         <span id="vol-label">0 dB</span>
-        <button id="vol-up" disabled aria-label="音量を1dB上げる">＋</button>
+        <button id="vol-up" disabled data-i18n-aria="volUp" aria-label="音量を1dB上げる">＋</button>
       </div>
       <div class="slider-wrap">
-        <input type="range" id="vol-slider" min="-12" max="9" step="1" value="0" disabled aria-label="音量オフセット（−12〜+9 dB）">
+        <input type="range" id="vol-slider" min="-12" max="9" step="1" value="0" disabled data-i18n-aria="volSlider" aria-label="音量オフセット（−12〜+9 dB）">
         <div class="scale" aria-hidden="true">
           <span class="scale-min">−12</span>
           <span class="scale-zero">0</span>
@@ -315,29 +328,29 @@
     </div>
   </div>
   <div id="reset-confirm">
-    <p>音量0dB・ミュート解除・AGC初期値に戻しますか？</p>
+    <p data-i18n="resetConfirm">音量0dB・ミュート解除・AGC初期値に戻しますか？</p>
     <div class="confirm-row">
-      <button id="reset-yes">戻す</button>
-      <button id="reset-no">やめる</button>
+      <button id="reset-yes" data-i18n="resetYes">戻す</button>
+      <button id="reset-no" data-i18n="cancel">やめる</button>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <h2>状態</h2>
+  <h2 data-i18n="statusHeading">状態</h2>
   <div class="states">
-    <div class="state-cell"><span class="label">再生</span><span class="value" id="st-streaming">−</span></div>
-    <div class="state-cell"><span class="label">消音</span><span class="value" id="st-muted">−</span></div>
-    <div class="state-cell"><span class="label">音量</span><span class="value" id="st-volume">−</span></div>
+    <div class="state-cell"><span class="label" data-i18n="stAudio">再生</span><span class="value" id="st-streaming">−</span></div>
+    <div class="state-cell"><span class="label" data-i18n="stMute">消音</span><span class="value" id="st-muted">−</span></div>
+    <div class="state-cell"><span class="label" data-i18n="stVolume">音量</span><span class="value" id="st-volume">−</span></div>
     <div class="state-cell"><span class="label">AGC</span><span class="value" id="st-agc">−</span></div>
-    <div class="state-cell"><span class="label">リミッタ</span><span class="value" id="st-gr">−</span></div>
-    <div class="state-cell"><span class="label">残り時間</span><span class="value" id="st-window">−</span></div>
+    <div class="state-cell"><span class="label" data-i18n="stLimiter">リミッタ</span><span class="value" id="st-gr">−</span></div>
+    <div class="state-cell"><span class="label" data-i18n="stTimeLeft">残り時間</span><span class="value" id="st-window">−</span></div>
   </div>
 </div>
 
 <ul class="notes">
-  <li>対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>。iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください（標準ブラウザのSafari等ではWeb Bluetooth未対応のため使えません）。HTTPSで開くか、PCのlocalhostで開いてください。</li>
-  <li>ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください（受付が切れると自動で切断されます）。</li>
+  <li data-i18n-html="noteBrowsers">対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>。iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください（標準ブラウザのSafari等ではWeb Bluetooth未対応のため使えません）。HTTPSで開くか、PCのlocalhostで開いてください。</li>
+  <li data-i18n-html="noteWindow">ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください（受付が切れると自動で切断されます）。</li>
 </ul>
 
 <script>
@@ -350,9 +363,125 @@ const CMD = { MUTE_TOGGLE: 0x01, MUTE_SET: 0x02, VOLUME_SET: 0x03,
               VOLUME_STEP: 0x04, RESET: 0x05 };
 const $ = (id) => document.getElementById(id);
 let device = null, stateChar = null, controlChar = null;
-function setError(msg) { $("error").textContent = msg || ""; }
+
+// ---- 日英切り替え ----
+const I18N = {
+  ja: {
+    title: "ドングル設定",
+    btWarning: "このブラウザはWeb Bluetoothに対応していません。<br>Android Chrome / PC Chrome・Edge、iPhone・iPadはBluefyで開いてください。",
+    connect: "ドングルに接続", disconnect: "切断",
+    controls: "操作", mute: "ミュート", reset: "設定リセット",
+    volDown: "音量を1dB下げる", volUp: "音量を1dB上げる",
+    volSlider: "音量オフセット（−12〜+9 dB）",
+    resetConfirm: "音量0dB・ミュート解除・AGC初期値に戻しますか？",
+    resetYes: "戻す", cancel: "やめる",
+    statusHeading: "状態",
+    stAudio: "再生", stMute: "消音", stVolume: "音量",
+    stLimiter: "リミッタ", stTimeLeft: "残り時間",
+    noteBrowsers: "対応：<strong>Android Chrome / PC（Windows・Mac・Linux）Chrome・Edge</strong>。iPhone / iPad は <strong>Bluefy</strong> アプリで開いてください（標準ブラウザのSafari等ではWeb Bluetooth未対応のため使えません）。HTTPSで開くか、PCのlocalhostで開いてください。",
+    noteWindow: "ドングルは<strong>電源を入れた直後の3分間</strong>、または<strong>ANCボタンを4回短押しした後の3分間</strong>だけ接続を受け付けます。時間切れのときはANCボタンを4回短押ししてください（受付が切れると自動で切断されます）。",
+    notConnected: "未接続", connected: "接続中",
+    connectingStage: "接続中…（{stage}）",
+    disconnectedTimeout: "切断されました（受付時間切れの可能性）",
+    stageSelect: "デバイス選択", stageGatt: "GATT接続",
+    stageService: "サービス取得", stageChars: "キャラクタリスティック取得",
+    stageRead: "状態読み取り",
+    playing: "再生中", stopped: "停止", muted: "ミュート中",
+    unmuted: "解除", ended: "終了",
+    stateTooShort: "状態データが短すぎます",
+    sendFailed: "送信に失敗しました：{detail}\n受付時間が切れていないか確認し、ANCボタン4回短押しで再開してください。",
+    noBluetooth: "このブラウザはWeb Bluetoothに対応していません。Android Chrome / PC Chrome・Edgeで開いてください。iPhone/iPadの標準ブラウザでは使えません。",
+    connectFailed: "接続できませんでした（{stage}）：{detail}\nドングルの電源投入直後か、ANCボタン4回短押し後の3分以内に試してください。\nPC等ほかの端末が接続中の場合は、先にそちらを切断してください。",
+  },
+  en: {
+    title: "Dongle Settings",
+    btWarning: "This browser does not support Web Bluetooth.<br>Use Chrome on Android, Chrome or Edge on a PC, or the Bluefy app on iPhone / iPad.",
+    connect: "Connect", disconnect: "Disconnect",
+    controls: "Controls", mute: "Mute", reset: "Reset",
+    volDown: "Lower volume by 1 dB", volUp: "Raise volume by 1 dB",
+    volSlider: "Volume offset (−12 to +9 dB)",
+    resetConfirm: "Reset volume to 0 dB, unmute, and restore the initial AGC value?",
+    resetYes: "Reset", cancel: "Cancel",
+    statusHeading: "Status",
+    stAudio: "Audio", stMute: "Mute", stVolume: "Volume",
+    stLimiter: "Limiter", stTimeLeft: "Time left",
+    noteBrowsers: "Supported: <strong>Chrome on Android / Chrome or Edge on a PC (Windows, Mac, Linux)</strong>. On iPhone / iPad, open this page in the <strong>Bluefy</strong> app (Safari and other standard browsers do not support Web Bluetooth). Open it over HTTPS, or on localhost on a PC.",
+    noteWindow: "The dongle accepts connections only during the <strong>first 3 minutes after power-on</strong>, or for <strong>3 minutes after pressing the ANC button 4 times</strong> (short presses). If the window has expired, press the ANC button 4 times (the connection drops automatically when the window ends).",
+    notConnected: "Not connected", connected: "Connected",
+    connectingStage: "Connecting… ({stage})",
+    disconnectedTimeout: "Disconnected (the connection window may have expired)",
+    stageSelect: "device selection", stageGatt: "GATT connection",
+    stageService: "service lookup", stageChars: "characteristic lookup",
+    stageRead: "reading state",
+    playing: "Playing", stopped: "Stopped", muted: "Muted",
+    unmuted: "Off", ended: "Done",
+    stateTooShort: "State data is too short",
+    sendFailed: "Failed to send: {detail}\nCheck that the connection window is still open; press the ANC button 4 times to reopen it.",
+    noBluetooth: "This browser does not support Web Bluetooth. Use Chrome on Android, or Chrome or Edge on a PC. Standard iPhone/iPad browsers are not supported.",
+    connectFailed: "Could not connect ({stage}): {detail}\nTry within 3 minutes of powering on the dongle, or after pressing the ANC button 4 times.\nIf another device (such as a PC) is connected, disconnect it first.",
+  },
+};
+function initialLang() {
+  try {
+    const saved = localStorage.getItem("dongle-lang");
+    if (saved === "ja" || saved === "en") return saved;
+  } catch (e) { /* storage unavailable: fall through */ }
+  return (navigator.language || "").toLowerCase().startsWith("ja") ? "ja" : "en";
+}
+let lang = initialLang();
+function t(key, params) {
+  let text = (I18N[lang] && I18N[lang][key]) || I18N.ja[key] || key;
+  if (params) {
+    const resolved = {};
+    for (const k in params)
+      resolved[k] = k === "stageKey" ? t(params[k]) : params[k];
+    if (resolved.stageKey !== undefined) resolved.stage = resolved.stageKey;
+    for (const k in resolved) text = text.split("{" + k + "}").join(resolved[k]);
+  }
+  return text;
+}
+let statusState = { key: "notConnected" };
+let errorState = null;
+let lastState = null;
+function renderStatus() { $("status").textContent = t(statusState.key, statusState.params); }
+function setStatus(key, params) { statusState = { key, params }; renderStatus(); }
+function renderError() { $("error").textContent = errorState ? t(errorState.key, errorState.params) : ""; }
+function setErrorKey(key, params) { errorState = key ? { key, params } : null; renderError(); }
+function renderState(st) {
+  $("st-streaming").textContent = st.streaming ? t("playing") : t("stopped");
+  $("st-muted").textContent = st.muted ? t("muted") : t("unmuted");
+  $("mute").classList.toggle("muted-active", !!st.muted);
+  $("st-volume").textContent = fmtDb(st.volume);
+  $("st-agc").textContent = fmtDb(st.agc);
+  $("st-gr").textContent = fmtDb(st.gr);
+  $("st-window").textContent = st.windowOpen
+    ? Math.floor(st.remain / 60) + ":" + String(st.remain % 60).padStart(2, "0")
+    : t("ended");
+  $("vol-slider").value = st.volume;
+  $("vol-label").textContent = fmtDb(st.volume);
+}
+function applyLang(next) {
+  lang = next;
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  document.querySelectorAll("#lang-toggle [data-lang-opt]").forEach((el) => {
+    el.classList.toggle("lang-on", el.dataset.langOpt === lang);
+  });
+  renderStatus();
+  renderError();
+  if (lastState) renderState(lastState);
+}
+$("lang-toggle").addEventListener("click", () => {
+  const next = lang === "ja" ? "en" : "ja";
+  try { localStorage.setItem("dongle-lang", next); } catch (e) { /* ignore */ }
+  applyLang(next);
+});
+
 function setConnected(on) {
-  $("status").textContent = on ? "接続中" : "未接続";
+  setStatus(on ? "connected" : "notConnected");
   $("connect").disabled = on || !navigator.bluetooth;
   $("disconnect").disabled = !on;
   for (const id of ["mute","vol-down","vol-up","vol-slider","reset"])
@@ -361,21 +490,18 @@ function setConnected(on) {
 }
 function fmtDb(v) { return (v > 0 ? "+" : "") + v + " dB"; }
 function applyState(view) {
-  if (view.byteLength < 8) { setError("状態データが短すぎます"); return; }
+  if (view.byteLength < 8) { setErrorKey("stateTooShort"); return; }
   const flags = view.getUint8(1);
-  const volume = view.getInt8(2);
-  $("st-streaming").textContent = (flags & 0x01) ? "再生中" : "停止";
-  $("st-muted").textContent = (flags & 0x02) ? "ミュート中" : "解除";
-  $("mute").classList.toggle("muted-active", !!(flags & 0x02));
-  $("st-volume").textContent = fmtDb(volume);
-  $("st-agc").textContent = fmtDb(view.getInt8(3));
-  $("st-gr").textContent = fmtDb(view.getInt8(4));
-  const remain = view.getUint16(5, true);
-  $("st-window").textContent = (flags & 0x04)
-    ? Math.floor(remain / 60) + ":" + String(remain % 60).padStart(2, "0")
-    : "終了";
-  $("vol-slider").value = volume;
-  $("vol-label").textContent = fmtDb(volume);
+  lastState = {
+    streaming: !!(flags & 0x01),
+    muted: !!(flags & 0x02),
+    volume: view.getInt8(2),
+    agc: view.getInt8(3),
+    gr: view.getInt8(4),
+    remain: view.getUint16(5, true),
+    windowOpen: !!(flags & 0x04),
+  };
+  renderState(lastState);
 }
 let pollTimer = null;
 function stopPolling() {
@@ -390,21 +516,18 @@ async function send(bytes) {
     } else {
       await controlChar.writeValue(data);
     }
-    setError("");
+    setErrorKey(null);
   } catch (e) {
-    setError("送信に失敗しました：" + (e.name ? e.name + ": " : "") + e.message +
-      "\n受付時間が切れていないか確認し、ANCボタン4回短押しで再開してください。");
+    setErrorKey("sendFailed", { detail: (e.name ? e.name + ": " : "") + e.message });
   }
 }
 $("connect").addEventListener("click", async () => {
-  setError("");
+  setErrorKey(null);
   if (!navigator.bluetooth) {
-    setError("このブラウザはWeb Bluetoothに対応していません。" +
-      "Android Chrome / PC Chrome・Edgeで開いてください。" +
-      "iPhone/iPadの標準ブラウザでは使えません。");
+    setErrorKey("noBluetooth");
     return;
   }
-  let stage = "デバイス選択";
+  let stageKey = "stageSelect";
   try {
     device = await navigator.bluetooth.requestDevice({
       filters: [{ services: [SERVICE_UUID] }],
@@ -415,11 +538,11 @@ $("connect").addEventListener("click", async () => {
     device.addEventListener("gattserverdisconnected", () => {
       stopPolling();
       setConnected(false);
-      $("status").textContent = "切断されました（受付時間切れの可能性）";
+      setStatus("disconnectedTimeout");
       stateChar = controlChar = null;
     });
-    stage = "GATT接続";
-    $("status").textContent = "接続中…（" + stage + "）";
+    stageKey = "stageGatt";
+    setStatus("connectingStage", { stageKey });
     let server;
     try {
       server = await device.gatt.connect();
@@ -428,16 +551,16 @@ $("connect").addEventListener("click", async () => {
       await new Promise((r) => setTimeout(r, 600));
       server = await device.gatt.connect();
     }
-    stage = "サービス取得";
-    $("status").textContent = "接続中…（" + stage + "）";
+    stageKey = "stageService";
+    setStatus("connectingStage", { stageKey });
     const service = await server.getPrimaryService(SERVICE_UUID);
-    stage = "キャラクタリスティック取得";
+    stageKey = "stageChars";
     stateChar = await service.getCharacteristic(STATE_UUID);
     controlChar = await service.getCharacteristic(CONTROL_UUID);
     stateChar.addEventListener("characteristicvaluechanged", (ev) => {
       applyState(ev.target.value);
     });
-    stage = "状態読み取り";
+    stageKey = "stageRead";
     applyState(await stateChar.readValue());
     try {
       await stateChar.startNotifications();
@@ -453,10 +576,8 @@ $("connect").addEventListener("click", async () => {
   } catch (e) {
     stopPolling();
     setConnected(false);
-    setError("接続できませんでした（" + stage + "）：" +
-      (e.name ? e.name + ": " : "") + e.message +
-      "\nドングルの電源投入直後か、ANCボタン4回短押し後の3分以内に試してください。" +
-      "\nPC等ほかの端末が接続中の場合は、先にそちらを切断してください。");
+    setErrorKey("connectFailed", {
+      stageKey, detail: (e.name ? e.name + ": " : "") + e.message });
   }
 });
 $("disconnect").addEventListener("click", () => {
@@ -486,6 +607,7 @@ $("reset-no").addEventListener("click", () => {
 if (!navigator.bluetooth) {
   $("bt-warning").style.display = "block";
 }
+applyLang(lang);
 setConnected(false);
 </script>
 <script>
