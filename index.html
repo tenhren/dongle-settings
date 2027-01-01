@@ -133,7 +133,7 @@
   /* 操作カード：2列×2行 */
   .ops {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 2fr;
     gap: 12px;
   }
   .ops-left {
@@ -150,7 +150,7 @@
   #mute {
     font-size: 1.05rem;
     font-weight: 700;
-    min-height: 64px;
+    height: 56px;
   }
   #mute.muted-active {
     background: var(--amber-bg);
@@ -158,6 +158,7 @@
     color: var(--amber);
   }
   #reset {
+    height: 44px;
     background: transparent;
     color: var(--muted);
     font-size: .85rem;
@@ -166,18 +167,21 @@
   .vol-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 10px;
+    padding: 0 5%;
   }
   .vol-row button {
-    width: 48px;
-    height: 48px;
+    width: 52px;
+    height: 56px;
     flex: 0 0 auto;
     font-size: 1.25rem;
     line-height: 1;
     padding: 0;
   }
   #vol-label {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    min-width: 3.6em;
     text-align: center;
     font-size: 1.15rem;
     font-weight: 700;
@@ -189,7 +193,7 @@
     width: 100%;
     margin: 0;
     accent-color: var(--accent);
-    height: 32px;
+    height: 40px;
     cursor: pointer;
   }
   input[type=range]:disabled { opacity: .38; cursor: default; }
@@ -373,7 +377,7 @@ function applyState(view) {
   if (view.byteLength < 8) { setError("状態データが短すぎます"); return; }
   const flags = view.getUint8(1);
   const volume = view.getInt8(2);
-  $("st-streaming").textContent = (flags & 0x01) ? "再生中" : "未接続／停止";
+  $("st-streaming").textContent = (flags & 0x01) ? "再生中" : "停止";
   $("st-muted").textContent = (flags & 0x02) ? "ミュート中" : "解除";
   $("mute").classList.toggle("muted-active", !!(flags & 0x02));
   $("st-volume").textContent = fmtDb(volume);

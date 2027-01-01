@@ -1,7 +1,7 @@
 // ドングル設定ページ用 Service Worker
 // 一度オンラインで開いた後は、機内モードでもページを開けるようにする。
 // ページを更新したら CACHE_VERSION を上げること。
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v3";
 const CACHE_NAME = "dongle-settings-" + CACHE_VERSION;
 const ASSETS = [
   "./",
